@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu App de Loja Física</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f5f5; margin: 0; padding: 15px; }
+        h1 { text-align: center; color: #ff5722; font-size: 24px; }
+        .grid-container { display: flex; gap: 20px; flex-wrap: wrap; flex-direction: column; }
+        
+        @media(min-width: 768px) {
+            .grid-container { flex-direction: row; }
+        }
+
+        .painel { background: white; padding: 20px; border-radius: 10px; flex: 1; min-width: 280px; box-shadow: 0 4px 8px rgba(0,0,0,0.05); }
+        h2 { border-bottom: 2px solid #ff5722; padding-bottom: 5px; color: #333; font-size: 18px; margin-top: 0; }
+        
+        input { width: 100%; padding: 10px; margin: 5px 0 15px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        input[type="file"] { background: #fafafa; padding: 10px; border: 1px dashed #ff5722; cursor: pointer; }
+        
+        /* Estilo especial para a barra de pesquisa */
+        .busca-input { border: 2px solid #ff5722; background-color: #fff8f5; font-size: 15px; }
+        
+        button { background-color: #ff5722; color: white; border: none; padding: 12px; width: 100%; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 15px; }
+        button:hover { background-color: #e64a19; }
+        
+        .vitrine-flex { display: flex; flex-direction: column; gap: 15px; }
+        .roupa-card { border: 1px solid #eee; padding: 15px; border-radius: 8px; text-align: center; background-color: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .roupa-card img { max-width: 100%; height: 180px; border-radius: 5px; object-fit: cover; }
+        .preco { color: #2e7d32; font-weight: bold; font-size: 20px; margin: 8px 0; }
+        .total-carrinho { font-size: 22px; font-weight: bold; color: #ff5722; text-align: right; margin-top: 15px; border-top: 1px dashed #ccc; padding-top: 10px; }
+        .btn-comprar { background-color: #4caf50; margin-top: 15px; font-size: 16px; }
+        .btn-comprar:hover { background-color: #388e3c; }
+    </style>
+</head>
+<body>
+
+    <h1>🛍️ Estoque & Vendas Inteligente</h1>
+
+    <div class="grid-container">
+        
+        <div class="painel">
+            <h2>Cadastrar Nova Peça</h2>
+            <label>Nome da Roupa:</label>
+            <input type="text" id="nomeRoupa" placeholder="Ex: Vestido Florido">
+            
+            <label>Tamanho:</label>
+            <input type="text" id="tamanhoRoupa" placeholder="Ex: G">
+            
+            <label>Preço (R$):</label>
+            <input type="number" id="precoRoupa" placeholder="Ex: 89.90">
+            
+            <label>Foto da Roupa (Tire na hora ou escolha da galeria):</label>
+            <input type="file" id="fotoRoupa" accept="image/*">
+            
+            <button onclick="cadastrarRoupa()" style="margin-top: 15px;">Adicionar ao Estoque</button>
+        </div>
+
+        <div class="painel">
+            <h2>Vitrine da Loja</h2>
+            
+            <label>🔍 Buscar Roupa no Estoque:</label>
+            <input type="text" id="campoBusca" class="busca-input" placeholder="Digite o nome para pesquisar..." oninput="buscarRoupa()">
+
+            <div id="vitrine" class="vitrine-flex">
+                <p style="color: #888;">Nenhuma roupa cadastrada ainda.</p>
+            </div>
+        </div>
+
+        <div class="painel">
+            <h2>🛒 Carrinho</h2>
+            <div id="carrinhoItens">
+                <p style="color: #888;">O carrinho está vazio.</p>
+            </div>
+            <div class="total-carrinho" id="valorTotal">Total: R$ 0,00</div>
+            <button class="btn-comprar" onclick="finalizarCompra()">Finalizar Compra</button>
+        </div>
+
+        <div class="painel">
+            <h2>📜 Histórico de Vendas</h2>
+            <div id="historicoVendas">
+                <p style="color: #888;">Nenhuma venda realizada.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let estoque = [];
+        let carrinho = [];
+        let historico = [];
+        // Variável para guardar o texto que o usuário está buscando
+        let termoPesquisa = ""; 
+
+        function cadastrarRoupa() {
+            let nome = document.getElementById('nomeRoupa').value;
+            let tamanho = document.getElementById('tamanhoRoupa').value;
+            let preco = parseFloat(document.getElementById('precoRoupa').value);
+            let fotoInput = document.getElementById('fotoRoupa');
+
+            if(nome === "" || isNaN(preco)) {
+                alert("Por favor, preencha o nome e o preço corretamente!");
+                return;
+            }
+
+            if (fotoInput.files && fotoInput.files[0]) {
+                let leitor = new FileReader();
+                
+                leitor.onload = function(e) {
+                    let fotoUrl = e.target.result;
+
+                    let novaRoupa = {
+                        id: Date.now(), 
+                        nome: nome,
+                        tamanho: tamanho,
+                        preco: preco,
+                        foto: fotoUrl
+                    };
+
+                    estoque.push(novaRoupa);
+                    limparFormulario();
+                    atualizarTelas();
+                };
+                
+                leitor.readAsDataURL(fotoInput.files[0]);
+            } else {
+                let novaRoupa = {
+                    id: Date.now(), 
+                    nome: nome,
+                    tamanho: tamanho,
+                    preco: preco,
+                    foto: 'https://via.placeholder.com/180?text=Sem+Foto'
+                };
+                estoque.push(novaRoupa);
+                limparFormulario();
+                atualizarTelas();
+            }
+        }
+
+        function limparFormulario() {
+            document.getElementById('nomeRoupa').value = '';
+            document.getElementById('tamanhoRoupa').value = '';
+            document.getElementById('precoRoupa').value = '';
+            document.getElementById('fotoRoupa').value = '';
+        }
+
+        // MUDANÇA AQUI: Função que captura o que você digita na barra de busca
+        function buscarRoupa() {
+            termoPesquisa = document.getElementById('campoBusca').value.toLowerCase();
+            atualizarTelas(); // Atualiza a tela aplicando o filtro imediatamente
+        }
+
+        function adicionarAoCarrinho(idDaRoupa) {
+            let roupa = estoque.find(item => item.id === idDaRoupa);
+            if(roupa) {
+                carrinho.push(roupa);
+                atualizarTelas();
+            }
+        }
+
+        function finalizarCompra() {
+            if(carrinho.length === 0) {
+                alert("Seu carrinho está vazio!");
+                return;
+            }
+
+            historico = historico.concat(carrinho);
+
+            carrinho.forEach(itemComprado => {
+                estoque = estoque.filter(itemEstoque => itemEstoque.id !== itemComprado.id);
+            });
+
+            carrinho = [];
+            alert("Compra finalizada! O estoque foi atualizado.");
+            
+            // Limpa a busca ao finalizar a compra para resetar a vitrine
+            document.getElementById('campoBusca').value = "";
+            termoPesquisa = "";
+            
+            atualizarTelas();
+        }
+
+        function atualizarTelas() {
+            // 1. Vitrine (Agora com Filtro de Busca)
+            let vitrineHTML = "";
+            
+            // MUDANÇA AQUI: Filtramos o estoque baseado no que foi digitado na pesquisa
+            let estoqueFiltrado = estoque.filter(roupa => {
+                return roupa.nome.toLowerCase().includes(termoPesquisa);
+            });
+
+            if(estoqueFiltrado.length === 0) {
+                if (estoque.length === 0) {
+                    vitrineHTML = "<p style='color: #888;'>Nenhuma roupa cadastrada ainda.</p>";
+                } else {
+                    vitrineHTML = "<p style='color: #ff5722; font-weight: bold;'>Nenhuma roupa encontrada com esse nome.</p>";
+                }
+            } else {
+                estoqueFiltrado.forEach(roupa => {
+                    vitrineHTML += `
+                        <div class="roupa-card">
+                            <img src="${roupa.foto}" alt="Foto">
+                            <h3>${roupa.nome}</h3>
+                            <p>Tamanho: ${roupa.tamanho}</p>
+                            <p class="preco">R$ ${roupa.preco.toFixed(2)}</p>
+                            <button onclick="adicionarAoCarrinho(${roupa.id})">Adicionar ao Carrinho 🛒</button>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('vitrine').innerHTML = vitrineHTML;
+
+            // 2. Carrinho
+            let carrinhoHTML = "";
+            let somaTotal = 0;
+            if(carrinho.length === 0) {
+                carrinhoHTML = "<p style='color: #888;'>O carrinho está vazio.</p>";
+            } else {
+                carrinho.forEach(roupa => {
+                    somaTotal += roupa.preco;
+                    carrinhoHTML += `
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #eee; padding: 8px 0; font-size: 14px;">
+                            <span>${roupa.nome} (${roupa.tamanho})</span>
+                            <strong>R$ ${roupa.preco.toFixed(2)}</strong>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('carrinhoItens').innerHTML = carrinhoHTML;
+            document.getElementById('valorTotal').innerText = `Total: R$ ${somaTotal.toFixed(2)}`;
+
+            // 3. Histórico
+            let historicoHTML = "";
+            if(historico.length === 0) {
+                historicoHTML = "<p style='color: #888;'>Nenhuma venda realizada.</p>";
+            } else {
+                historico.forEach(roupa => {
+                    historicoHTML += `
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 8px;">
+                            <img src="${roupa.foto}" style="width: 50px; height: 50px; border-radius: 5px; object-fit: cover;">
+                            <div>
+                                <span style="font-weight: bold; font-size: 14px;">${roupa.nome}</span><br>
+                                <span style="color: green; font-size: 13px;">Vendida por R$ ${roupa.preco.toFixed(2)}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('historicoVendas').innerHTML = historicoHTML;
+        }
+    </script>
+</body>
+</html>
